@@ -98,6 +98,9 @@ async function scanAccountsInternal(hook, handlers, batchsize, delayms) {
         }
         await to;
     }
+    if (i) {
+        await achi_data.bulkWrite(sched_updates);
+    }
 }
 
 /**
