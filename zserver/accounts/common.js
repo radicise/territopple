@@ -5,6 +5,10 @@
 
 const http = require("http");
 
+const Flags = {
+    CREATION_HOLD: false
+};
+
 /**
  * @param {http.IncomingMessage} req
  * @returns {Promise<string>}
@@ -327,3 +331,4 @@ exports.AuthToken = AuthToken;
 exports.SecretData = SecretData;
 exports.RotatingCryptoData = RotatingCryptoData;
 exports.PEPPERS = PEPPERS;
+exports.Flags = Flags;

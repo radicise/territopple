@@ -4,7 +4,7 @@
  */
 
 const nodemailer = require("nodemailer");
-const { SecretData, SensitiveData, AccountId, AuthToken, RotatingCryptoData } = require("./common.js");
+const { SecretData, SensitiveData, AccountId, AuthToken, RotatingCryptoData, Flags } = require("./common.js");
 const { randomBytes, randomInt, sign, generateKeyPair } = require("crypto");
 const auth = require("./auth.js");
 const { mdb, client, getEffectivePrivs, collection, priv_groups, getAccountRecord } = require("./db.js");
@@ -22,7 +22,7 @@ const { ACC_CREAT_TIMEOUT, ACC_PWRST_TIMEOUT, ACC_MAX_NAME_LEN, EACCESS, EREJECT
 const { processPubFetch } = require("./handlers/pub_fetch.js");
 const { processAdminFetch, adminDebugCommand } = require("./handlers/admin_fetch.js");
 const { handlePFPRequest } = require("./colls/pfps.js");
-const { triggerManual, achiDebugCommand, executeHook } = require("./achi/primary.js");
+const { triggerManual, achiDebugCommand, executeHook, scanAccounts, enableModule } = require("./achi/primary.js");
 
 {
     const PID_FILE = path.join(settings.DEVOPTS?.pid_dir??path.join(process.env.HOME, "serv-pids"), "auth.pid");
@@ -129,6 +129,10 @@ async function sendEmailVerification(email, subject, code_href) {
         html: `<a href="${code_href}" target="_blank">${code_href}</a>`
     });
 }
+
+setInterval(() => {
+    scanAccounts("scan.periodic");
+}, settings.ACHI.SCAN_INTERVAL);
 
 // used to process requests for account management and public data fetching
 const public_server = http.createServer(async (req, res) => {
@@ -449,6 +453,10 @@ const public_server = http.createServer(async (req, res) => {
             // notimpl("account creation");
             // res.writeHead(501).end();
             if (url.pathname === "/acc/with-code") {
+                if (Flags.CREATION_HOLD) {
+                    res.writeHead(503, {"content-type":"text/plain"}).end("account creation is temporarily unavailable");
+                    return;
+                }
                 console.log("WC");
                 console.log(body);
                 // VERIFY THAT CODE IS VALID

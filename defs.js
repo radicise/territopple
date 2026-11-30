@@ -851,7 +851,8 @@ exports.getMetatableEntry = getMetatableEntry;
  * MAIL_CONFIG:{HOST:string,BOT_USER:string,BOT_PASS:string},
  * ACC:{CREATE_TO:number,SESSION_TO:number,PWRST_TO:number,NAME_MAX:number,PFPUP_TO:number},
  * PFPS:{ENABLED:boolean,MAX_SIZE:SIZE_CONSTRAINT,RESTRICT:{TRUSTED:boolean,AGE:DUR_CONSTRAINT},DEFAULT_PFP?:string},
- * ADMIN:{DEFAULT_BATCH_SIZE:number}
+ * ADMIN:{DEFAULT_BATCH_SIZE:number},
+ * ACHI:{SCAN_INTERVAL:number}
  * }}
  */
 
@@ -1686,6 +1687,15 @@ function clone(obj) {
     return obj;
 }
 
+/**
+ * returns a promise that resolves after at least `ms` milliseconds
+ * @param {number} ms
+ * @returns {Promise<void>}
+ */
+function delay(ms) {
+    return new Promise(res => setTimeout(res, ms));
+}
+
 exports.__dname = __dname;
 exports.extend = extend;
 exports.assembleByte = assembleByte;
@@ -1701,6 +1711,7 @@ exports.nbytes = nbytes;
 exports.fromBytes = fromBytes;
 exports.validateJSONScheme = validateJSONScheme;
 exports.clone = clone;
+exports.delay = delay;
 this.JSONScheme = undefined;
 exports.JSONScheme = this.JSONScheme;
 // exports.JSONSchemeType = this.JSONSchemeType;

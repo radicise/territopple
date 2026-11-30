@@ -4,8 +4,8 @@
  */
 const fs = require("fs");
 const path = require("path");
-const { clone } = require("../../../defs.js");
-const { acts_data, mdb, achi_data, client } = require("../db.js");
+const { clone, ensureFile, __dname, delay } = require("../../../defs.js");
+const { acts_data, mdb, achi_data, client, collection } = require("../db.js");
 const { AccountRecord } = require("../types.js");
 const { executeAchiCode } = require("./lang.js");
 const ty = require("./types.js");
@@ -13,25 +13,111 @@ const { AchiHookMod } = require("./types.js");
 const { AsyncLocalStorage } = require("async_hooks");
 
 
+const MANIFEST_PATH = path.join(__dname, "persist", "achi-modules.json");
+ensureFile(MANIFEST_PATH);
+
+/**@type {Record<string,{enabled:boolean,missing:boolean}} */
+const MANIFEST = JSON.parse(fs.readFileSync(MANIFEST_PATH, {encoding:"utf-8"})||"{}");
+
 /**@type {AchiHookMod[]} */
 const HOOKS = [];
 
+/**@type {Record<string,[string,AchiHookMod]>} */
+const MOD_RECORD = {};
+
+for (const key in MANIFEST) {
+    MANIFEST[key].missing = true;
+}
+
 fs.readdirSync(path.join(__dirname, "mods")).forEach(v => {
     if (v.endsWith(".js")) {
-        const MOD = require(path.join(__dirname, "mods", v));
-        HOOKS.push(MOD.mod);
+        /**@type {AchiHookMod} */
+        const MOD = require(path.join(__dirname, "mods", v)).mod;
+        let manent = MANIFEST[MOD.modId];
+        MOD_RECORD[MOD.modId] = [v,MOD];
+        if (!manent) {
+            manent = {enabled:false,missing:false};
+            MANIFEST[MOD.modId] = manent;
+        }
+        manent.missing = false;
+        if (manent.enabled) {
+            console.log(`LOADING ACHI MODULE "${key}"`);
+            HOOKS.push(MOD);
+        }
     }
 });
 
+for (const key in MANIFEST) {
+    const manent = MANIFEST[key];
+    if (!manent.enabled) console.log(`SKIPPING ACHI MODULE "${key}" (DISABLED)`);
+    else if (manent.missing) console.log(`SKIPPING ACHI MODULE "${key}" (MISSING)`);
+}
+
+fs.writeFileSync(MANIFEST_PATH, JSON.stringify(MANIFEST), {encoding:"utf-8"});
 
 /**
+ * returns null on success, returns [HTTPStatus, Message] on failure
+ * @param {string} modid
+ * @returns {Promise<[number,string]?>}
+ */
+async function enableModule(modid) {
+    if (!(modid in MANIFEST) || MANIFEST[modid].missing) return [404, "module not found"];
+    if (MANIFEST[modid].enabled) return [400, "module already enabled"];
+
+    const H = [MOD_RECORD[modid][1]];
+    
+    try {
+        await scanAccountsInternal("init", H, 10, 200);
+    } catch (E) {
+        return [500, `mongo error: ${E}`];
+    }
+    MANIFEST[modid].enabled = true;
+    fs.writeFileSync(MANIFEST_PATH, JSON.stringify(MANIFEST), {encoding:"utf-8"});
+    HOOKS.push(MOD_RECORD[modid][1]);
+    return null;
+}
+
+/**
+ * @param {string} hook
+ * @param {AchiHookMod[]} handlers
+ * @param {number} batchsize
+ * @param {number} delayms
+ */
+async function scanAccountsInternal(hook, handlers, batchsize, delayms) {
+    let sched_updates = [];
+    let i = 0;
+
+    for await(const item of collection.find({"cdate":{"$lte":Date.now()}}).batchSize(batchsize)) {
+        const to = delay(delayms);
+        i ++;
+        sched_updates.push({"updateOne":{"filter":{_id:item._id},"upsert":true,"update":await executeHooksInternal(item,hook,{},handlers)}});
+        if (i >= batchsize) {
+            await achi_data.bulkWrite(sched_updates);
+            sched_updates = [];
+            i = 0;
+        }
+        await to;
+    }
+}
+
+/**
+ * @param {string} hook
+ */
+async function scanAccounts(hook) {
+    await scanAccountsInternal(hook, HOOKS, 10, 200);
+}
+
+/**
+ * runs the handlers and returns an object that can be passed to mongodb's update API
  * @param {AccountRecord} acc
  * @param {string} hook
  * @param {object} data
+ * @param {AchiHookMod[]} handlers
+ * @returns {Promise<object>}
  */
-async function executeHook(acc, hook, data) {
+async function executeHooksInternal(acc, hook, data, handlers) {
     const updates = {"$set":{},"$inc":{}};
-    HOOKS.forEach(v => {
+    handlers.forEach(v => {
         v.handler(hook, acc, data).forEach(u => {
             for (const [key, val] of Object.entries(u.fields)) {
                 const FID = `${v.modId}.${u.id}.${key}`;
@@ -48,10 +134,32 @@ async function executeHook(acc, hook, data) {
             }
         });
     });
+    return updates;
+}
+
+
+/**
+ * @param {AccountRecord} acc
+ * @param {string} hook
+ * @param {object} data
+ */
+async function executeHook(acc, hook, data) {
+    const updates = await executeHooksInternal(acc, hook, data, HOOKS);
     await achi_data.updateOne({_id:acc._id}, updates, {"upsert":true});
 }
 
+/**
+ * returns the module manifest
+ * @returns {{id:string,missing:boolean,enabled:boolean}[]}
+ */
+function getModules() {
+    return Object.entries(MANIFEST).map(v => ({id:v[0],...v[1]}));
+}
+
 exports.executeHook = executeHook;
+exports.scanAccounts = scanAccounts;
+exports.enableModule = enableModule;
+exports.getModules = getModules;
 
 
 class MutexError extends Error {

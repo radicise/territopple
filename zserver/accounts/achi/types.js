@@ -28,7 +28,7 @@ Object.freeze(HookClass);
  */
 /**
  * @typedef AchiModDef
- * @type {{id:string,fields:Record<string,string>,description:string}}
+ * @type {Record<string,{fields:Record<string,string>,description:string}>}
  */
 /**
  * @typedef AchiModFunc

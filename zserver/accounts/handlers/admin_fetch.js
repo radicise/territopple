@@ -8,7 +8,8 @@ const { validateJSONScheme, settings } = require("../../../defs.js");
 const schemes = require("../schemes.js");
 const auth = require("../auth.js");
 const { handlePGroupRequest } = require("../colls/privgroups.js");
-const { triggerManual, getRequiredPermissions, getAchievements, getActions, bulkAchiWrite, executeHook } = require("../achi/primary.js");
+const { triggerManual, getRequiredPermissions, getAchievements, getActions, bulkAchiWrite, executeHook, scanAccounts, enableModule, getModules } = require("../achi/primary.js");
+const { Flags } = require("../common.js");
 
 /**@typedef {{acc:string,refid:number,cancel?:boolean,value?:number,expires?:number,notes?:string,appeal?:{accept:boolean,notes?:string,value?:number}}} AdminSancManData */
 
@@ -98,6 +99,10 @@ async function processAdminFetch(req, res, url, log) {
     switch (req.method) {
         case "GET":{
             switch (stripped) {
+                case "/achi-mods": {
+                    res.writeHead(200, {"content-type":"application/json"}).end(JSON.stringify(getModules()));
+                    return;
+                }
                 case "/priv-group-info": {
                     if (!check_permission(adminperms, Permissions.READ_PRIV_FLAGS)) {
                         res.writeHead(403,{"content-type":"text/plain"}).end("insufficient permissions");
@@ -215,6 +220,32 @@ async function processAdminFetch(req, res, url, log) {
         }
         case "POST":{
             switch (stripped) {
+                case "/achi-mod-enable": {
+                    if (!check_permission(adminperms, Permissions.MANAGE_ACHIEVEMENTS)) {
+                        res.writeHead(403, {"content-type":"text/plain"}).end("insufficient permissions");
+                        return;
+                    }
+                    const data = JSON.parse(body);
+                    if (!validateJSONScheme(data, schemes.adminAModEnable)) {
+                        res.writeHead(400,{"content-type":"text/plain"}).end("misformed");
+                        return;
+                    }
+                    Flags.CREATION_HOLD = true;
+                    try {
+                        const err = await enableModule(data.module);
+                        if (err === null) {
+                            res.writeHead(200).end();
+                        } else {
+                            res.writeHead(err[0], {"content-type":"text/plain"}).end(err[1]);
+                        }
+                    } catch (E) {
+                        res.writeHead(500, {"content-type":"text/plain"}).end("internal error");
+                        console.log(`error enabling module: ${E}`);
+                        console.log(E.stack);
+                    }
+                    Flags.CREATION_HOLD = false;
+                    return;
+                }
                 case "/achi-hook-trigger": {
                     if (!check_permission(adminperms, Permissions.MANAGE_ACHIEVEMENTS)) {
                         res.writeHead(403, {"content-type":"text/plain"}).end("insufficient permissions");

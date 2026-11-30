@@ -25,10 +25,10 @@ const handler = (hook, acc, data) => {
     return updates;
 };
 
-/**@type {AchiModDef[]} */
-const achis = [
-    {id:"anniversary",description:"Tracks the age of an account.",fields:{"age":"The account age."}}
-];
+/**@type {AchiModDef} */
+const achis = {
+    "anniversary": {description:"Tracks the age of an account.",fields:{"age":"The account age."}}
+};
 
 /**@type {AchiHookMod} */
 const mod = {
