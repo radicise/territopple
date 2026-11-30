@@ -41,7 +41,7 @@ fs.readdirSync(path.join(__dirname, "mods")).forEach(v => {
         }
         manent.missing = false;
         if (manent.enabled) {
-            console.log(`LOADING ACHI MODULE "${key}"`);
+            console.log(`LOADING ACHI MODULE "${MOD.modId}"`);
             HOOKS.push(MOD);
         }
     }
