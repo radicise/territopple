@@ -119,7 +119,7 @@ async function scanAccounts(hook) {
  * @returns {Promise<object>}
  */
 async function executeHooksInternal(acc, hook, data, handlers) {
-    const updates = {"$set":{},"$inc":{}};
+    const updates = {"$set":{id:acc.id},"$inc":{}};
     handlers.forEach(v => {
         v.handler(hook, acc, data).forEach(u => {
             for (const [key, val] of Object.entries(u.fields)) {
