@@ -151,6 +151,12 @@ document.getElementById("nas-mt-sub").onclick = async () => {
     document.getElementById("nas-mt-result").textContent = `${res.status}: ${(await res.text()) || "No Response Text"}`;
 };
 
+document.getElementById("nas-mme-sub").onclick = async () => {
+    const modid = document.getElementById("nas-mme-id").value;
+    const res = await fetch(`https://${document.location.hostname}/acc/admin/achi-mod-enable`, {method:"POST",body:JSON.stringify({module:modid}),headers:[["content-type","application/json"]]});
+    document.getElementById("nas-mme-result").textContent = `${res.status}: ${(await res.text()) || "No Response Text"}`;
+};
+
 // let activePanel = BLANK_DETAILS;
 
 /**
