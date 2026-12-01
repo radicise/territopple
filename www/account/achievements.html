@@ -37,9 +37,10 @@
                     const list = document.getElementById("achi-list");
                     data.forEach(achi => {
                         list.appendChild(make("div", {classList:["achi-cont"],children:[
+                            achi.img?make("img", {src:achi.img}):null,
                             make("h4", {textContent:achi.title}),
                             make("p", {children:achi.description.split("\n").flatMap(v => [v,document.createElement("br")])})
-                        ]}));
+                        ].filter(v=>v!==null)}));
                     });
                 } else {
                     alert(`${v.status}: ${await v.text()}`);

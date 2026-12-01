@@ -1,7 +1,7 @@
 const { AchiHookMod, AchiStateMod, AchiModDef, AchiModFunc } = require("../types.js");
 const mdb = require("mongodb");
 
-/**@type {AchiModFunc<any, {anniversary:{age:number}}>} */
+/**@type {AchiModFunc<{module:string,achievement:string}, {anniversary:{age:number}}>} */
 const handler = (hook, acc, data, cinfo) => {
     /**@type {AchiStateMod[]} */
     const updates = [];
@@ -24,6 +24,10 @@ const handler = (hook, acc, data, cinfo) => {
         if (cinfo?.anniversary.age !== age && age > 0) {
             updates.push({id:"anniversary",fields:{age:{op:"set",value:new mdb.Int32(age)}},notify:{type:cinfo?.anniversary.age?"level":"grant",message:age===1?"Wow, a whole year! Thanks for sticking with us!":`Wow, ${age} years! Thanks for sticking with us, keep toppling!`}});
         }
+    } else if (hook === "manual.special") {
+        if (data.module === "anniversary" && data.achievement === "true-toppler") {
+            updates.push({id:"true-toppler",fields:{granted:{op:"set",value:true}}});
+        }
     }
     return updates;
 };
@@ -37,6 +41,14 @@ const achis = {
             title: `${cinfo.age} Year Anniversary`,
             description: `You've been with us for ${cinfo.age} year${cinfo.age>1?'s':''}. Thanks so much for being part of our journey!`
         };
+    }},
+    "true-toppler": {description:"A badge granted to those who were there from the begining.",fields:{"granted":"If this account has the achievement."},displayName:"True Toppler",display:(acc,cinfo)=>{
+        if (!cinfo.granted) return null;
+        return {
+            img: "/assets/icons/AchiTrueToppler.svg",
+            title: "True Toppler",
+            description: "You've been here since the very begining, it means the world to us."
+        }
     }}
 };
 

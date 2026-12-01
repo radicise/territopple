@@ -109,8 +109,8 @@ function notifToEmailOpts(notif, addr, name) {
         }
     }
     const msg = notif.message??"Congratulations on your achievement!";
-    const text = `${msg}\n\nVisit https://territopple.net/account/info to see it.`;
-    const html = `<p>${msg}<br>Visit <a href="https://territopple.net/account/info" target="_blank">https://territopple.net/account/info</a> to see it.</p>`;
+    const text = `${msg}\n\nVisit https://territopple.net/account/achievements to see it.`;
+    const html = `<p>${msg}<br>Visit <a href="https://territopple.net/account/achievements" target="_blank">https://territopple.net/account/achievements</a> to see it.</p>`;
     return {to:addr,from:`"Automation" <automation@territopple.net>`,subject,text,html};
 }
 

@@ -1,14 +1,25 @@
 This file documents achievement hooks and their usage.
 
+CustomData:
+Record<string, object>: custom data recorded by achievement modules
+
 A mandatory hook must be acted upon by an achievement module.
 
 init: mandatory hook, initializes achievement data
+
+manual: domain - all hooks under this domain are triggered manually on accounts
+    .special: grants a user a 'special' achievement, typically these are exclusive/commemorative
+        {
+            module<string>: the module providing the achievement
+            achievement<string>: the achievement to grant
+        }
 
 scan: domain - all hooks under this domain are triggered for every account in the database
     .periodic: this hook is triggered periodically
 
 match: domain - all hooks under this domain are triggered by actions relating to matches
     NOTE: this domain is only triggered when a match is played
+    NOTE: the match domain allows achievement modules to record custom data
     .create: this hook is triggered by creating a match
         {
             ruleset<UNKNOWN>: the rules of the match
@@ -25,5 +36,13 @@ match: domain - all hooks under this domain are triggered by actions relating to
         {
             winner<number>: the winning team
             ruleset<UNKNOWN>: the rules of the match
+            players<ArrayMap<UNKNOWN>>: information about the players in the match
+            customData<CustomData>: see CustomData
+        }
+    .move: this hook is triggered by a player making a move
+        {
+            ownedTiles<number[]>: a list counting how many tiles are owned by each team
+            ownedPieces<number[]>: a list counting how many pieces are owned by each team
+            customData<CustomData>: see CustomData
         }
 
