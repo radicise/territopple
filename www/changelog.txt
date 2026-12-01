@@ -6,6 +6,7 @@ added frontend code to display an account's achievements
 added a thank you for all the people who have been here for the ride
 
 # Nov 30, 2026 (DEV20261130-2)
+fixed a bug causing privilege groups to get the wrong flags
 added the mass messaging system
 added a new privilege "SEND MAIL" which allows an admin to use the mass messaging system
 
