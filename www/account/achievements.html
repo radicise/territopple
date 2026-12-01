@@ -10,6 +10,42 @@
         <a href="/" target="_self">home</a>
         <a href="/account/info" target="_self">back</a>
         <br>
+        <h3 id="list-title"></h3>
+        <div id="achi-list">
+        </div>
+        <script>
+            const loc = new URL(location.href);
+            let sendID = "%40self";
+            if (loc.searchParams.get("id")) {
+                sendID = loc.searchParams.get("id");
+            }
+            fetch(`https://${document.location.hostname}/acc/pub/${sendID}/info`).then(v => {
+                if (v.status === 200) {
+                    v.json().then(j => {
+                        document.getElementById("list-title").textContent = `${j.name}'s Achievements`;
+                    });
+                } else {
+                    document.getElementById("list-title").textContent = "Account Not Found";
+                }
+            });
+            fetch(`https://${document.location.hostname}/acc/pub/${sendID}/achis`).then(async v => {
+                if (v.status === 200) {
+                    /**@type {{img:string?,title:string,description:string}[]} */
+                    const data = await v.json();
+                    /**@type {HTMLDivElement} */
+                    const list = document.getElementById("achi-list");
+                    data.forEach(achi => {
+                        list.appendChild(make("div", {classList:["achi-cont"],children:[
+                            make("h5", {textContent:achi.title}),
+                            make("p", {children:achi.description.split("\n").flatMap(v => [v,document.createElement("br")])})
+                        ]}));
+                    });
+                } else {
+                    alert(`${v.status}: ${await v.text()}`);
+                }
+            });
+        </script>
+        <script src="/components/utils/make.js"></script>
         <script src="/components/include.js"></script>
     </body>
 </html>
