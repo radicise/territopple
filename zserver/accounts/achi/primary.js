@@ -126,7 +126,7 @@ async function scanAccountsInternal(hook, handlers, batchsize, delayms) {
     let sched_emails = [];
     let i = 0;
 
-    const cur = db.aggregate([{"$match":{"cdate":{"$lte":Date.now()}}},{"$lookup":{from:"achis",localField:"_id",foreignField:"_id",as:"achis"}}]).batchSize(batchsize);
+    const cur = collection.aggregate([{"$match":{"cdate":{"$lte":Date.now()}}},{"$lookup":{from:"achis",localField:"_id",foreignField:"_id",as:"achis"}}]).batchSize(batchsize);
     for await(const item of cur) {
         const to = delay(delayms);
         i ++;
