@@ -22,7 +22,7 @@ const { sendEmailVerification } = require("./mail.js");
 const { processPubFetch } = require("./handlers/pub_fetch.js");
 const { processAdminFetch, adminDebugCommand } = require("./handlers/admin_fetch.js");
 const { handlePFPRequest } = require("./colls/pfps.js");
-const { triggerManual, achiDebugCommand, executeHook, scanAccounts, enableModule } = require("./achi/primary.js");
+const { achiDebugCommand, executeHook, scanAccounts, enableModule } = require("./achi/primary.js");
 
 {
     const PID_FILE = path.join(settings.DEVOPTS?.pid_dir??path.join(process.env.HOME, "serv-pids"), "auth.pid");
@@ -637,43 +637,6 @@ const internal_server = http.createServer(async (req, res) => {
                 }
             } else {
                 res.writeHead(404).end();
-            }
-            return;
-        }
-        case "/achievement": {
-            if (req.method !== "POST") {
-                res.writeHead(405).end();
-                return;
-            }
-            const accid = url.searchParams.get("id");
-            const actid = url.searchParams.get("act");
-            const discm = url.searchParams.get("dis");
-            if (!(accid && actid && discm) || isNaN(discm)) {
-                res.writeHead(400).end();
-                return;
-            }
-            try {
-                const acr = await getAccountRecord(accid);
-                if (!acr) {
-                    res.writeHead(404).end();
-                    return;
-                }
-                const result = await triggerManual(acr, actid, Number(discm));
-                const sets = {};
-                for (const achi of result.granted) {
-                    sets[achi.id] = achi.data;
-                }
-                for (const achi of result.mutated) {
-                    sets[achi.id] = achi.data;
-                }
-                if ((await collection.updateOne({id:accid},{$set:sets})).modifiedCount !== 1) {
-                    res.writeHead(500).end();
-                    return;
-                }
-                res.writeHead(200).end();
-            } catch (E) {
-                console.log(E);
-                res.writeHead(500).end();
             }
             return;
         }

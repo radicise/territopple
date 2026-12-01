@@ -8,7 +8,7 @@ const { validateJSONScheme, settings, delay } = require("../../../defs.js");
 const schemes = require("../schemes.js");
 const auth = require("../auth.js");
 const { handlePGroupRequest } = require("../colls/privgroups.js");
-const { triggerManual, getRequiredPermissions, getAchievements, getActions, bulkAchiWrite, executeHook, scanAccounts, enableModule, getModules } = require("../achi/primary.js");
+const { executeHook, scanAccounts, enableModule, getModules } = require("../achi/primary.js");
 const { Flags } = require("../common.js");
 const { mailtransport, sendEmail } = require("../mail.js");
 
@@ -170,51 +170,6 @@ async function processAdminFetch(req, res, url, log) {
                     }
                     return;
                 }
-                case "/achievements": {
-                    if (!check_permission(adminperms, Permissions.TRUSTED, Permissions.MANAGE_ACHIEVEMENTS)) {
-                        res.writeHead(403, {"content-type":"text/plain"}).end("insufficient permissions");
-                        return;
-                    }
-                    const batch_size = Number(url.searchParams.get("count")) || settings.ADMIN.DEFAULT_BATCH_SIZE;
-                    try {
-                        const kind = url.searchParams.get("kind") ?? "achi";
-                        const search = url.searchParams.get("search") || ".*";
-                        const page = Number(url.searchParams.get("page")) || 1;
-                        let coll;
-                        let ff;
-                        switch (kind) {
-                            case "achi": {
-                                coll = achi_data;
-                                ff = "name";
-                                break;
-                            }
-                            case "acts": {
-                                coll = acts_data;
-                                ff = "id";
-                                break;
-                            }
-                            default: {
-                                res.writeHead(400,{"content-type":"text/plain"}).end("bad kind");
-                                return;
-                            }
-                        }
-                        // console.log(`k: ${kind}\ns: ${search}\np: ${page}`);
-                        let pipeline = coll.find().limit(batch_size);
-                        let filter = {};
-                        if (search !== ".*") {
-                            filter[ff] = {$regex:search};
-                            pipeline = pipeline.filter(filter);
-                        }
-                        pipeline = pipeline.sort({_id:1});
-                        const [count, list] = await Promise.all([coll.countDocuments(filter),pipeline.skip(batch_size*(page-1)).project({_id:0}).toArray()]);
-                        // const list = await (pipeline.skip(batch_size*(page-1)).project({_id:0})).toArray();
-                        res.writeHead(200, {"content-type":"application/json"}).end(JSON.stringify({count:Math.ceil(count/batch_size),list}));
-                    } catch (E) {
-                        console.log(E);
-                        res.writeHead(500,{"content-type":"text/plain"}).end(E.sanitized??"internal error");
-                    }
-                    return;
-                }
             }
             res.writeHead(404).end();
             return;
@@ -294,69 +249,6 @@ async function processAdminFetch(req, res, url, log) {
                     } catch (E) {
                         console.log(E);
                         res.writeHead(500, {"content-type":"text/plain"}).end("internal error");
-                    }
-                    return;
-                }
-                case "/achi-source": {
-                    if (!check_permission(adminperms, Permissions.MANAGE_ACHIEVEMENTS)) {
-                        res.writeHead(403, {"content-type":"text/plain"}).end("insufficient permissions");
-                        return;
-                    }
-                    const data = JSON.parse(body);
-                    for (const k of ["acts","achi"]) {
-                        for (const sk of ["create","update","delete"]) {
-                            if (!data[k] || !Array.isArray(data[k][sk])) {
-                                res.writeHead(400, {"content-type":"text/plain"}).end("invalid update to achi source");
-                                return;
-                            }
-                        }
-                    }
-                    try {
-                        const result = await bulkAchiWrite(data);
-                        res.writeHead(200, {"content-type":"application/json"}).end(JSON.stringify(result));
-                    } catch (E) {
-                        console.log(E);
-                        res.writeHead(500, {"content-type":"text/plain"}).end(E.sanitized??"internal error");
-                    }
-                    return;
-                }
-                case "/achi-trigger": {
-                    if (!(
-                        check_permission(adminperms, Permissions.MANAGE_ACHIEVEMENTS)
-                        && check_permission(adminperms, Permissions.MODERATE)
-                    )) {}
-                    const data = JSON.parse(body);
-                    if (!validateJSONScheme(data, schemes.adminAchieve)) {
-                        res.writeHead(400,{"content-type":"text/plain"}).end("misformed");
-                        return;
-                    }
-                    try {
-                        const mod_a = await getAccountRecord(accid);
-                        if (!mod_a) {
-                            res.writeHead(404,{"content-type":"text/plain"}).end("admin account not found");
-                            return;
-                        }
-                        if (!check_raw_permissions(adminperms, ...(await getRequiredPermissions(data.action)))) {
-                            res.writeHead(403,{"content-type":"text/plain"}).end("insufficient permissions");
-                            return;
-                        }
-                        const acr = await getAccountRecord(data.accid);
-                        const result = await triggerManual(acr, data.action, data.discrim);
-                        const sets = {};
-                        for (const achi of result.granted) {
-                            sets[achi.id] = achi.data;
-                        }
-                        for (const achi of result.mutated) {
-                            sets[achi.id] = achi.data;
-                        }
-                        if ((await collection.updateOne({id:data.accid},{$set:sets})).modifiedCount !== 1) {
-                            res.writeHead(500).end();
-                            return;
-                        }
-                        res.writeHead(200).end();
-                    } catch (E) {
-                        console.log(E);
-                        res.writeHead(500,{"content-type":"text/plain"}).end("internal error");
                     }
                     return;
                 }
