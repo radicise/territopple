@@ -5,7 +5,7 @@
 const fs = require("fs");
 const path = require("path");
 const { clone, ensureFile, __dname, delay } = require("../../../defs.js");
-const { acts_data, mdb, achi_data, client, collection } = require("../db.js");
+const { acts_data, mdb, achi_data, client, collection, db } = require("../db.js");
 const { AccountRecord } = require("../types.js");
 const { executeAchiCode } = require("./lang.js");
 const ty = require("./types.js");
@@ -122,10 +122,11 @@ async function scanAccountsInternal(hook, handlers, batchsize, delayms) {
     let sched_emails = [];
     let i = 0;
 
-    for await(const item of collection.find({"cdate":{"$lte":Date.now()}}).batchSize(batchsize)) {
+    const cur = db.aggregate([{"cdate":{"$lte":Date.now()}},{"$lookup":{from:"achis",localField:"_id",foreignField:"_id",as:"achis"}}]).batchSize(batchsize);
+    for await(const item of cur) {
         const to = delay(delayms);
         i ++;
-        const [update, notifs] = await executeHooksInternal(item,hook,{},handlers);
+        const [update, notifs] = await executeHooksInternal(item,hook,{},item.achis[0],handlers);
         if (eligibleForEmail(item)) {
             sched_emails.push(...notifs.map(v => notifToEmailOpts(v, item.email)));
         }
@@ -165,7 +166,7 @@ async function executeHooksInternal(acc, hook, data, cinfo, handlers) {
     /**@type {ANotification[]} */
     const notifs = [];
     handlers.forEach(v => {
-        v.handler(hook, acc, data, cinfo[v.modId]).forEach(u => {
+        v.handler(hook, acc, data, (cinfo??{})[v.modId]).forEach(u => {
             if (u.notify) {
                 notifs.push({...u.notify,mid:v.id,aid:u.id});
             }
