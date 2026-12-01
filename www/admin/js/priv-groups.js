@@ -117,7 +117,7 @@ async function makeCreateForm(perms) {
             /**@type {HTMLInputElement} */
             const sel = privSelectCont.children[i].children[0];
             if (sel.checked) {
-                privs |= (1<<(sel._priv));
+                privs |= Number(1n<<BigInt(sel._priv));
             }
         }
         if (privs === 0) {
