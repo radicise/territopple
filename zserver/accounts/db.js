@@ -58,6 +58,14 @@ async function getAccountRecord(accid, dothrow) {
     return rec;
 }
 
+/**
+ * @param {string} accid
+ * @returns {Promise<(AccountRecord&{achis:[object]})?>}
+ */
+async function getAccountAndAchievements(accid) {
+    return accid ? await collection.aggregate([{"$match":{id:accid}},{"$lookup":{"from":"achis","localField":"_id","foreignField":"_id","as":"achis"}}]).limit(1).next() : null;
+}
+
 exports.mdb = mdb;
 exports.client = client;
 exports.db = db;
@@ -70,3 +78,4 @@ exports.getEffectivePrivs = getEffectivePrivs;
 
 exports.AccountNotFoundError = AccountNotFoundError;
 exports.getAccountRecord = getAccountRecord;
+exports.getAccountAndAchievements = getAccountAndAchievements;

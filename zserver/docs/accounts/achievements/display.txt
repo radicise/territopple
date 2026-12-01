@@ -12,6 +12,9 @@ one of the following special values:
 - DATE - the current date
 - ACCID - the user's account id
 
+%.[FIELD]% - substitute FIELD into the string
+%:.[FIELD]:[COMP]:[VALUE]:[STR]% - substitute STR into the string iff COMP applied to FIELD and VALUE is truthy
+
 Display {
     comb<Combinator>: how to combine the formats,
     values<Record<string,Buffer<AchievementCode>>>: format values,

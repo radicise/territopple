@@ -30,7 +30,14 @@ const handler = (hook, acc, data, cinfo) => {
 
 /**@type {AchiModDef} */
 const achis = {
-    "anniversary": {description:"Tracks the age of an account.",fields:{"age":"The account age."},display:"Anniversary"}
+    "anniversary": {description:"Tracks the age of an account.",fields:{"age":"The account age."},displayName:"Anniversary",display:(acc,cinfo)=>{
+        if (cinfo.age === 0) return null;
+        return {
+            img: null,
+            title: `${cinfo.age} Year Anniversary`,
+            description: `You've been with us for ${cinfo.age} year${cinfo.age>1?'s':''}. Thanks so much for being part of our journey!`
+        };
+    }}
 };
 
 /**@type {AchiHookMod} */

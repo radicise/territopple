@@ -96,7 +96,7 @@ async function enableModule(modid) {
  * @returns {import("nodemailer").SendMailOptions}
  */
 function notifToEmailOpts(notif, addr, name) {
-    const displayName = MOD_RECORD[notif.mid][1].achis[notif.aid].display;
+    const displayName = MOD_RECORD[notif.mid][1].achis[notif.aid].displayName;
     let subject = "Uh Oh, this achievment notification got an invalid type!";
     switch (notif.type) {
         case "level": {
@@ -213,6 +213,19 @@ async function executeHook(acc, hook, data, cinfo) {
 }
 
 /**
+ * @param {AccountRecord} acc
+ * @param {object} [achi]
+ * @returns {Promise<{img:string?,title:string,description:string}[]>}
+ */
+async function getAchievementData(acc, achi) {
+    if (achi === undefined) {
+        achi = await achi_data.findOne({_id:acc._id});
+    }
+    if (!achi) return [];
+    return HOOKS.flatMap(mod => !(mod.modId in achi)?[]:Object.entries(mod.achis).map(([k,v])=>!(k in achi[mod.modId])?null:v.display(acc, achi[mod.modId][k])).filter(v => v!==null));
+}
+
+/**
  * returns the module manifest
  * @returns {{id:string,missing:boolean,enabled:boolean}[]}
  */
@@ -224,6 +237,7 @@ exports.executeHook = executeHook;
 exports.scanAccounts = scanAccounts;
 exports.enableModule = enableModule;
 exports.getModules = getModules;
+exports.getAchievementData = getAchievementData;
 
 
 class MutexError extends Error {

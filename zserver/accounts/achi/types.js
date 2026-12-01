@@ -31,8 +31,16 @@ Object.freeze(HookClass);
  * @type {{id:string,fields:Record<string,{op:"set"|"+",value:any}>,notify?:{type:"grant"|"level",message?:string}}}
  */
 /**
+ * @typedef AchiModDisplayUnit
+ * @type {string|{field:string}|{$switch:string,$default:string,values:Record<any,string>}}
+ */
+/**
+ * @typedef AchiModDisplay
+ * @type {{img:string?,title:string,description:string}}
+ */
+/**
  * @typedef AchiModDef
- * @type {Record<string,{fields:Record<string,string>,description:string,display:string}>}
+ * @type {Record<string,{fields:Record<string,string>,description:string,displayName:string,display:(acc:AccountRecord,cinfo:object)=>AchiModDisplay?}>}
  */
 /**
  * `hook` is the achievement hook

@@ -1,7 +1,8 @@
 const http = require("http");
 const { SessionManager, extractSessionId } = require("../sessions.js");
-const { collection, getEffectivePrivs } = require("../db.js");
+const { collection, getEffectivePrivs, getAccountAndAchievements } = require("../db.js");
 const { EREJECT, ACC_PUB_PREFIX } = require("../constants.js");
+const { getAchievementData } = require("../achi/primary.js");
 
 /**
  * processes the unsecured public data fetch operations
@@ -108,6 +109,22 @@ async function processPubFetch(req, res, url, log) {
     const resource = stripped.substring(stripped.indexOf("/", 1));
     // console.log(`${target} , ${resource}`);
     switch (resource) {
+        case "/achis": {
+            try {
+                const rec = await getAccountAndAchievements(target);
+                if (rec === null) {
+                    res.writeHead(404, {"content-type":"text/plain"}).end("Account not found");
+                    return;
+                }
+                const data = await getAchievementData(rec, rec.achis[0]??null);
+                res.writeHead(200, {"content-type":"application/json"}).end(JSON.stringify(data));
+            } catch (E) {
+                console.log(E);
+                console.log(E.stack);
+                res.writeHead(500, {"content-type":"text/plain"}).end("Internal server error");
+            }
+            return;
+        }
         case "/sanction": {
             if (!self) {
                 res.writeHead(403).end("can only see own sanctions");
