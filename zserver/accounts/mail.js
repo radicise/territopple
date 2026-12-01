@@ -3,7 +3,7 @@ const { settings } = require("../../defs.js");
 
 const mailtransport = nodemailer.createTransport({
     host: settings.MAIL_CONFIG.HOST,
-    port: 465,
+    port: settings.MAIL_CONFIG.PORT,
     secure: true,
     pool: true,
     maxConnections: 2,

@@ -52,6 +52,8 @@
             Anyone: <input type="checkbox" id="op-frs-anyone" checked><br>
             People in the same room: <input type="checkbox" id="op-frs-same-room" checked><br>
             Friends of friends: <input type="checkbox" id="op-frs-fof" checked>
+            <h4>Allow Email Notifications For</h4>
+            Achievements: <input type="checkbox" id="op-email-achi">
         </div>
         <div id="pfp-upload" class="modal" hidden>
             <div>
@@ -161,6 +163,8 @@
             /**@type {HTMLInputElement} */
             const op_frs_fof = document.getElementById("op-frs-fof");
             /**@type {HTMLInputElement} */
+            const op_email_achi = document.getElementById("op-email-achi");
+            /**@type {HTMLInputElement} */
             const bi_name = document.getElementById("bi-name");
             /**@type {HTMLSpanElement} */
             const apply_status = document.getElementById("apply-status");
@@ -186,6 +190,7 @@
                     op_frs_anyone.onclick = ()=>{props.flagf1=(props.flagf1&~1)|Number(!op_frs_anyone.checked);};
                     op_frs_same_room.onclick = ()=>{props.flagf1=(props.flagf1&~2)|(Number(!op_frs_same_room.checked)<<1);};
                     op_frs_fof.onclick = ()=>{props.flagf1=(props.flagf1&~4)|(Number(!op_frs_fof.checked)<<2);};
+                    op_email_achi.onclick = ()=>{props.flagf1=(props.flagf1&~8)|(Number(op_email_achi)<<3);};
                 });
             });
             document.getElementById("apply-settings-btn").onclick = () => {
@@ -215,6 +220,7 @@
                                         op_frs_anyone.checked = !(oprops.flagf1&1);
                                         op_frs_same_room.checked = !(oprops.flagf1&2);
                                         op_frs_fof.checked = !(oprops.flagf1&4);
+                                        op_email_achi.checked = oprops.flagf1&8;
                                     }
                                 }));
                                 break;

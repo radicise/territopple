@@ -85,7 +85,9 @@ const FlagF1 = Object.seal({
     /**@readonly */
     FRIEND_F_SAMEROOM: 2,
     /**@readonly */
-    FRIEND_F_FOF: 4
+    FRIEND_F_FOF: 4,
+    /**@readonly */
+    EMAIL_ACHIEVEMENTS: 8
 });
 
 /**

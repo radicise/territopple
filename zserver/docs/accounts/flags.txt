@@ -4,6 +4,7 @@ flagf1 (PUBLIC):
 0  - disable friend requests from strangers
 1  - disable friend requests from players in the same room
 2  - disable friend requests from friends of friends
+3  - allow email notifications for achievements
 ...
 31 - reserved
 

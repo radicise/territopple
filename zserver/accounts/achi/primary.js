@@ -4,9 +4,9 @@
  */
 const fs = require("fs");
 const path = require("path");
-const { clone, ensureFile, __dname, delay } = require("../../../defs.js");
+const { clone, ensureFile, __dname, delay, settings } = require("../../../defs.js");
 const { acts_data, mdb, achi_data, client, collection, db } = require("../db.js");
-const { AccountRecord } = require("../types.js");
+const { AccountRecord, FlagF1, checkFlag } = require("../types.js");
 const { executeAchiCode } = require("./lang.js");
 const ty = require("./types.js");
 const { AchiHookMod, ANotification } = require("./types.js");
@@ -61,7 +61,10 @@ fs.writeFileSync(MANIFEST_PATH, JSON.stringify(MANIFEST), {encoding:"utf-8"});
  * @returns {boolean}
  */
 function eligibleForEmail(acc) {
-    return acc.devtst;
+    if (settings.DEVENV) {
+        return acc.devtst;
+    }
+    return checkFlag(acc.flagf1, FlagF1.EMAIL_ACHIEVEMENTS);
 }
 
 /**
@@ -89,18 +92,19 @@ async function enableModule(modid) {
 /**
  * @param {ANotification} notif
  * @param {string} addr
+ * @param {string} name
  * @returns {import("nodemailer").SendMailOptions}
  */
-function notifToEmailOpts(notif, addr) {
+function notifToEmailOpts(notif, addr, name) {
     const displayName = MOD_RECORD[notif.mid][1].achis[notif.aid].display;
     let subject = "Uh Oh, this achievment notification got an invalid type!";
     switch (notif.type) {
         case "level": {
-            subject = `Your ${displayName} achievement has leveled up!`;
+            subject = `${name}, your ${displayName} achievement has leveled up!`;
             break;
         }
         case "grant": {
-            subject = `You just got the ${displayName} achievement!`;
+            subject = `${name}, you just got the ${displayName} achievement!`;
             break;
         }
     }
@@ -128,7 +132,7 @@ async function scanAccountsInternal(hook, handlers, batchsize, delayms) {
         i ++;
         const [update, notifs] = await executeHooksInternal(item,hook,{},item.achis[0],handlers);
         if (eligibleForEmail(item)) {
-            sched_emails.push(...notifs.map(v => notifToEmailOpts(v, item.email)));
+            sched_emails.push(...notifs.map(v => notifToEmailOpts(v, item.email, item.name)));
         }
         sched_updates.push({"updateOne":{"filter":{_id:item._id},"upsert":true,"update":update}});
         if (i >= batchsize) {
@@ -168,7 +172,7 @@ async function executeHooksInternal(acc, hook, data, cinfo, handlers) {
     handlers.forEach(v => {
         v.handler(hook, acc, data, (cinfo??{})[v.modId]).forEach(u => {
             if (u.notify) {
-                notifs.push({...u.notify,mid:v.id,aid:u.id});
+                notifs.push({...u.notify,mid:v.modId,aid:u.id});
             }
             for (const [key, val] of Object.entries(u.fields)) {
                 const FID = `${v.modId}.${u.id}.${key}`;
@@ -203,7 +207,7 @@ async function executeHook(acc, hook, data, cinfo) {
     await achi_data.updateOne({_id:acc._id}, updates, {"upsert":true});
     if (eligibleForEmail(acc)) {
         for (const notif of notifs) {
-            await mailtransport.sendMail(notifToEmailOpts(notif, acc.email));
+            await mailtransport.sendMail(notifToEmailOpts(notif, acc.email, acc.name));
         }
     }
 }

@@ -22,7 +22,7 @@ const handler = (hook, acc, data, cinfo) => {
         }
         if (age < 0) age = 0;
         if (cinfo?.anniversary.age !== age && age > 0) {
-            updates.push({id:"anniversary",fields:{age:{op:"set",value:new mdb.Int32(age)}},notify:{type:cinfo?.anniversary.age?"level":"grant"}});
+            updates.push({id:"anniversary",fields:{age:{op:"set",value:new mdb.Int32(age)}},notify:{type:cinfo?.anniversary.age?"level":"grant",message:age===1?"Wow, a whole year! Thanks for sticking with us!":`Wow, ${age} years! Thanks for sticking with us, keep toppling!`}});
         }
     }
     return updates;
