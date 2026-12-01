@@ -14,6 +14,8 @@
     border: var(--bord) solid 1px;
     background-color: var(--bg);
     color: var(--txt);
+    max-width: 500px;
+    width: stretch;
 
     h4 {
         margin-top: 0px;
@@ -25,6 +27,11 @@
         margin-top: 0px;
         margin-bottom: 5px;
         background-color: unset;
+    }
+
+    img {
+        height: 3em;
+        float: left;
     }
 }
 
