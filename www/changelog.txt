@@ -1,3 +1,6 @@
+# Dec 1, 2026 (DEV20261201-2)
+removed old achievement code
+
 # Dec 1, 2026 (DEV20261201-1)
 added frontend code to display an account's achievements
 added a thank you for all the people who have been here for the ride
