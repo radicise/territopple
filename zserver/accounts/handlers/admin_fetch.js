@@ -279,13 +279,18 @@ async function processAdminFetch(req, res, url, log) {
                         return;
                     }
                     try {
-                        const rec = await getAccountRecord(data.accid);
-                        if (rec === null) {
-                            res.writeHead(404, {"content-type":"text/plain"}).end("account not found");
-                            return;
+                        if (data.accid === '*') {
+                            res.writeHead(200).end();
+                            await scanAccounts(data.hook, data.data);
+                        } else {
+                            const rec = await getAccountRecord(data.accid);
+                            if (rec === null) {
+                                res.writeHead(404, {"content-type":"text/plain"}).end("account not found");
+                                return;
+                            }
+                            await executeHook(rec, data.hook, data.data);
+                            res.writeHead(200).end();
                         }
-                        await executeHook(rec, data.hook, data.data);
-                        res.writeHead(200).end();
                     } catch (E) {
                         console.log(E);
                         res.writeHead(500, {"content-type":"text/plain"}).end("internal error");

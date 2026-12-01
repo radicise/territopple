@@ -79,7 +79,7 @@ async function enableModule(modid) {
     const H = [MOD_RECORD[modid][1]];
     
     try {
-        await scanAccountsInternal("init", H, 10, 200);
+        await scanAccountsInternal("init", {}, H, 10, 200);
     } catch (E) {
         return [500, `mongo error: ${E}`];
     }
@@ -116,11 +116,12 @@ function notifToEmailOpts(notif, addr, name) {
 
 /**
  * @param {string} hook
+ * @param {object?} data
  * @param {AchiHookMod[]} handlers
  * @param {number} batchsize
  * @param {number} delayms
  */
-async function scanAccountsInternal(hook, handlers, batchsize, delayms) {
+async function scanAccountsInternal(hook, data, handlers, batchsize, delayms) {
     let sched_updates = [];
     /**@type {import("nodemailer").SendMailOptions[]} */
     let sched_emails = [];
@@ -130,7 +131,7 @@ async function scanAccountsInternal(hook, handlers, batchsize, delayms) {
     for await(const item of cur) {
         const to = delay(delayms);
         i ++;
-        const [update, notifs] = await executeHooksInternal(item,hook,{},item.achis[0],handlers);
+        const [update, notifs] = await executeHooksInternal(item,hook,data??{},item.achis[0],handlers);
         if (eligibleForEmail(item)) {
             sched_emails.push(...notifs.map(v => notifToEmailOpts(v, item.email, item.name)));
         }
@@ -150,9 +151,10 @@ async function scanAccountsInternal(hook, handlers, batchsize, delayms) {
 
 /**
  * @param {string} hook
+ * @param {object?} data
  */
-async function scanAccounts(hook) {
-    await scanAccountsInternal(hook, HOOKS, 10, 200);
+async function scanAccounts(hook, data) {
+    await scanAccountsInternal(hook, data, HOOKS, 10, 200);
 }
 
 /**
