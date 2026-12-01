@@ -187,10 +187,11 @@
                     op_frs_anyone.checked = !(oprops.flagf1&1);
                     op_frs_same_room.checked = !(oprops.flagf1&2);
                     op_frs_fof.checked = !(oprops.flagf1&4);
+                    op_email_achi.checked = oprops.flagf1&8;
                     op_frs_anyone.onclick = ()=>{props.flagf1=(props.flagf1&~1)|Number(!op_frs_anyone.checked);};
                     op_frs_same_room.onclick = ()=>{props.flagf1=(props.flagf1&~2)|(Number(!op_frs_same_room.checked)<<1);};
                     op_frs_fof.onclick = ()=>{props.flagf1=(props.flagf1&~4)|(Number(!op_frs_fof.checked)<<2);};
-                    op_email_achi.onclick = ()=>{props.flagf1=(props.flagf1&~8)|(Number(op_email_achi)<<3);};
+                    op_email_achi.onclick = ()=>{props.flagf1=(props.flagf1&~8)|(Number(op_email_achi.checked)<<3);};
                 });
             });
             document.getElementById("apply-settings-btn").onclick = () => {
