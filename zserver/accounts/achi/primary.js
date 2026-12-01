@@ -9,8 +9,9 @@ const { acts_data, mdb, achi_data, client, collection } = require("../db.js");
 const { AccountRecord } = require("../types.js");
 const { executeAchiCode } = require("./lang.js");
 const ty = require("./types.js");
-const { AchiHookMod } = require("./types.js");
+const { AchiHookMod, ANotification } = require("./types.js");
 const { AsyncLocalStorage } = require("async_hooks");
+const { sendEmail, mailtransport } = require("../mail.js");
 
 
 const MANIFEST_PATH = path.join(__dname, "persist", "achi-modules.json");
@@ -56,6 +57,14 @@ for (const key in MANIFEST) {
 fs.writeFileSync(MANIFEST_PATH, JSON.stringify(MANIFEST), {encoding:"utf-8"});
 
 /**
+ * @param {AccountRecord} acc
+ * @returns {boolean}
+ */
+function eligibleForEmail(acc) {
+    return acc.devtst;
+}
+
+/**
  * returns null on success, returns [HTTPStatus, Message] on failure
  * @param {string} modid
  * @returns {Promise<[number,string]?>}
@@ -78,6 +87,30 @@ async function enableModule(modid) {
 }
 
 /**
+ * @param {ANotification} notif
+ * @param {string} addr
+ * @returns {import("nodemailer").SendMailOptions}
+ */
+function notifToEmailOpts(notif, addr) {
+    const displayName = MOD_RECORD[notif.mid][1].achis[notif.aid].display;
+    let subject = "Uh Oh, this achievment notification got an invalid type!";
+    switch (notif.type) {
+        case "level": {
+            subject = `Your ${displayName} achievement has leveled up!`;
+            break;
+        }
+        case "grant": {
+            subject = `You just got the ${displayName} achievement!`;
+            break;
+        }
+    }
+    const msg = notif.message??"Congratulations on your achievement!";
+    const text = `${msg}\n\nVisit https://territopple.net/account/info to see it.`;
+    const html = `<p>${msg}<br>Visit <a href="https://territopple.net/account/info" target="_blank">https://territopple.net/account/info</a> to see it.</p>`;
+    return {to:addr,from:`"Automation" <automation@territopple.net>`,subject,text,html};
+}
+
+/**
  * @param {string} hook
  * @param {AchiHookMod[]} handlers
  * @param {number} batchsize
@@ -85,21 +118,28 @@ async function enableModule(modid) {
  */
 async function scanAccountsInternal(hook, handlers, batchsize, delayms) {
     let sched_updates = [];
+    /**@type {import("nodemailer").SendMailOptions[]} */
+    let sched_emails = [];
     let i = 0;
 
     for await(const item of collection.find({"cdate":{"$lte":Date.now()}}).batchSize(batchsize)) {
         const to = delay(delayms);
         i ++;
-        sched_updates.push({"updateOne":{"filter":{_id:item._id},"upsert":true,"update":await executeHooksInternal(item,hook,{},handlers)}});
+        const [update, notifs] = await executeHooksInternal(item,hook,{},handlers);
+        if (eligibleForEmail(item)) {
+            sched_emails.push(...notifs.map(v => notifToEmailOpts(v, item.email)));
+        }
+        sched_updates.push({"updateOne":{"filter":{_id:item._id},"upsert":true,"update":update}});
         if (i >= batchsize) {
-            await achi_data.bulkWrite(sched_updates);
+            await Promise.allSettled([achi_data.bulkWrite(sched_updates), ...sched_emails.map(v => mailtransport.sendMail(v))]);
             sched_updates = [];
+            sched_emails = [];
             i = 0;
         }
         await to;
     }
     if (i) {
-        await achi_data.bulkWrite(sched_updates);
+        await Promise.allSettled([achi_data.bulkWrite(sched_updates), ...sched_emails.map(v => mailtransport.sendMail(v))]);
     }
 }
 
@@ -111,17 +151,24 @@ async function scanAccounts(hook) {
 }
 
 /**
- * runs the handlers and returns an object that can be passed to mongodb's update API
+ * runs the handlers and returns an object that can be passed to mongodb's update API and
+ * an array of notifications to send
  * @param {AccountRecord} acc
  * @param {string} hook
  * @param {object} data
+ * @param {Record<string, object>} cinfo
  * @param {AchiHookMod[]} handlers
- * @returns {Promise<object>}
+ * @returns {Promise<[object,ANotification[]]>}
  */
-async function executeHooksInternal(acc, hook, data, handlers) {
+async function executeHooksInternal(acc, hook, data, cinfo, handlers) {
     const updates = {"$set":{id:acc.id},"$inc":{}};
+    /**@type {ANotification[]} */
+    const notifs = [];
     handlers.forEach(v => {
-        v.handler(hook, acc, data).forEach(u => {
+        v.handler(hook, acc, data, cinfo[v.modId]).forEach(u => {
+            if (u.notify) {
+                notifs.push({...u.notify,mid:v.id,aid:u.id});
+            }
             for (const [key, val] of Object.entries(u.fields)) {
                 const FID = `${v.modId}.${u.id}.${key}`;
                 switch (val.op) {
@@ -137,7 +184,7 @@ async function executeHooksInternal(acc, hook, data, handlers) {
             }
         });
     });
-    return updates;
+    return [updates, notifs];
 }
 
 
@@ -145,10 +192,19 @@ async function executeHooksInternal(acc, hook, data, handlers) {
  * @param {AccountRecord} acc
  * @param {string} hook
  * @param {object} data
+ * @param {object} [cinfo]
  */
-async function executeHook(acc, hook, data) {
-    const updates = await executeHooksInternal(acc, hook, data, HOOKS);
+async function executeHook(acc, hook, data, cinfo) {
+    if (!cinfo) {
+        cinfo = await achi_data.findOne({_id:acc._id});
+    }
+    const [updates, notifs] = await executeHooksInternal(acc, hook, data, cinfo, HOOKS);
     await achi_data.updateOne({_id:acc._id}, updates, {"upsert":true});
+    if (eligibleForEmail(acc)) {
+        for (const notif of notifs) {
+            await mailtransport.sendMail(notifToEmailOpts(notif, acc.email));
+        }
+    }
 }
 
 /**

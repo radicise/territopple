@@ -23,21 +23,32 @@ const HookClass = {
 Object.freeze(HookClass);
 
 /**
+ * @typedef ANotification
+ * @type {{type:"grant"|"level",message?:string,mid:string,aid:string}}
+ */
+/**
  * @typedef AchiStateMod
- * @type {{id:string,fields:Record<string,{op:"set"|"+",value:any}>}}
+ * @type {{id:string,fields:Record<string,{op:"set"|"+",value:any}>,notify?:{type:"grant"|"level",message?:string}}}
  */
 /**
  * @typedef AchiModDef
- * @type {Record<string,{fields:Record<string,string>,description:string}>}
+ * @type {Record<string,{fields:Record<string,string>,description:string,display:string}>}
  */
 /**
+ * `hook` is the achievement hook
+ * `acc` is the account being processed
+ * `data` is arbitrary data (eg. another account's id)
+ * `cinfo` is the current achievement information stored in the DB
+ * @template T
+ * @template U
  * @typedef AchiModFunc
- * @type {(hook:string,acc:AccountRecord,data:object)=>AchiStateMod[]}
+ * @type {(hook:string,acc:AccountRecord,data:T,cinfo:U?)=>AchiStateMod[]}
  */
 /**
  * @typedef AchiHookMod
- * @type {{modId:string,description:string,achis:AchiModDef[],handler:AchiModFunc}}
+ * @type {{modId:string,description:string,achis:AchiModDef,handler:AchiModFunc<any,any>}}
  */
+exports.ANotification = this.ANotification;
 exports.AchiHookMod = this.AchiHookMod;
 exports.AchiStateMod = this.AchiStateMod;
 exports.AchiModFunc = this.AchiModFunc;

@@ -3,7 +3,6 @@
  * provides authentication services and faciliates requests for account data
  */
 
-const nodemailer = require("nodemailer");
 const { SecretData, SensitiveData, AccountId, AuthToken, RotatingCryptoData, Flags } = require("./common.js");
 const { randomBytes, randomInt, sign, generateKeyPair } = require("crypto");
 const auth = require("./auth.js");
@@ -18,6 +17,7 @@ const { check_permission, Permissions, check_can_moderate, check_sanction_allowe
 const { SessionManager, makeSessionCookie, extractSessionId, account_creation_info, info_update_info } = require("./sessions.js");
 const schemes = require("./schemes.js");
 const { ACC_CREAT_TIMEOUT, ACC_PWRST_TIMEOUT, ACC_MAX_NAME_LEN, EACCESS, EREJECT, ESENSITIVE, EERROR, IACCESS, EBADMOD, ACC_PUB_PREFIX, ACC_ADMIN_PREFIX, ACC_PFP_PREFIX } = require("./constants.js");
+const { sendEmailVerification } = require("./mail.js");
 
 const { processPubFetch } = require("./handlers/pub_fetch.js");
 const { processAdminFetch, adminDebugCommand } = require("./handlers/admin_fetch.js");
@@ -43,20 +43,6 @@ logStamp(EACCESS);
 logStamp(EREJECT);
 logStamp(ESENSITIVE);
 logStamp(EERROR);
-
-const mailtransport = nodemailer.createTransport({
-    host: settings.MAIL_CONFIG.HOST,
-    port: 465,
-    secure: true,
-    auth: {
-        user: settings.MAIL_CONFIG.BOT_USER,
-        pass: settings.MAIL_CONFIG.BOT_PASS
-    },
-    requireTLS: false,
-    tls: {
-        rejectUnauthorized: false
-    }
-});
 
 let IREQNUM_CNT = 0;
 let EREQNUM_CNT = 0;
@@ -113,21 +99,6 @@ function generateCreationCode() {
         c = randomInt(999999).toString();
     }
     throw new Error("took too long to generate creation code");
-}
-
-/**
- * @param {string} email
- * @param {string} subject
- * @param {string} code_href
- */
-async function sendEmailVerification(email, subject, code_href) {
-    await mailtransport.sendMail({
-        from:`"Automation" <${settings.MAIL_CONFIG.BOT_USER}>`,
-        to: email,
-        subject: subject,
-        text: code_href,
-        html: `<a href="${code_href}" target="_blank">${code_href}</a>`
-    });
 }
 
 setInterval(() => {

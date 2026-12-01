@@ -1,11 +1,12 @@
 const { AchiHookMod, AchiStateMod, AchiModDef, AchiModFunc } = require("../types.js");
 const mdb = require("mongodb");
 
-/**@type {AchiModFunc} */
-const handler = (hook, acc, data) => {
+/**@type {AchiModFunc<any, {anniversary:{age:number}}>} */
+const handler = (hook, acc, data, cinfo) => {
     /**@type {AchiStateMod[]} */
     const updates = [];
-    if (hook === "init" || hook === "scan.periodic") {
+    // ensures that this isn't accidentally run for all accounts during testing
+    if (hook === "init") {// || hook === "scan.periodic") {
         const cdate = new Date(acc.cdate);
         const ndate = new Date();
         const cmon = cdate.getUTCMonth(), nmon = ndate.getUTCMonth();
@@ -20,14 +21,16 @@ const handler = (hook, acc, data) => {
             }
         }
         if (age < 0) age = 0;
-        updates.push({id:"anniversary",fields:{age:{op:"set",value:new mdb.Int32(age)}}});
+        if (cinfo?.anniversary.age !== age && age > 0) {
+            updates.push({id:"anniversary",fields:{age:{op:"set",value:new mdb.Int32(age)}},notify:{type:cinfo?.anniversary.age?"level":"grant"}});
+        }
     }
     return updates;
 };
 
 /**@type {AchiModDef} */
 const achis = {
-    "anniversary": {description:"Tracks the age of an account.",fields:{"age":"The account age."}}
+    "anniversary": {description:"Tracks the age of an account.",fields:{"age":"The account age."},display:"Anniversary"}
 };
 
 /**@type {AchiHookMod} */
