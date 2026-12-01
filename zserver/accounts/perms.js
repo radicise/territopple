@@ -127,6 +127,15 @@ const Permissions = Object.seal({
      */
     MANAGE_ACHIEVEMENTS:10,
     /**
+     * (H)
+     * 
+     * allows the account to send emails to all users
+     * @readonly
+     * @type {27}
+     * @constant
+     */
+    SEND_MAIL: 27,
+    /**
      * the domain boundary indicates permissions that require the account email domain to match server configuration or a special exemption in server configuration
      * @readonly
      * @type {28}

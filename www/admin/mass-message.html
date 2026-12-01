@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <script src="/_icons.js"></script>
+        <title>Territopple - Admin Mass Message</title>
+    </head>
+    <body>
+        <meta data-import="/components/admin/disp.html" />
+        <a href="/admin">admin home</a><br>
+        
+        <label for="mm-subject">Subject: </label>
+        <input type="text" id="mm-subject"><br>
+
+        Text:
+        <textarea id="mm-text"></textarea>
+
+        HTML:
+        <textarea id="mm-html"></textarea>
+
+        <input type="button" value="Send" id="mm-submit">
+        
+        <script>
+            document.getElementById("mm-submit").onclick = async () => {
+                const res = await fetch(`https://${document.location.hostname}/acc/admin/mass-message`, {method:"POST",headers:[["content-type","application/json"]],body:JSON.stringify({
+                    subject: document.getElementById("mm-subject").value,
+                    text: document.getElementById("mm-text").value,
+                    html: document.getElementById("mm-html").value
+                })});
+                alert(`${res.status}: ${(await res.text())||"No Response Body"}`);
+            };
+        </script>
+        <script src="/components/include.js"></script>
+    </body>
+</html>

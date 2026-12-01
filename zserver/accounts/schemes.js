@@ -116,6 +116,12 @@ const adminAHookTrigger = {
 const adminAModEnable = {
     "module": "string"
 };
+/**@type {JSONScheme} */
+const adminMassMessage = {
+    "subject": "string",
+    "text": "string",
+    "html": "string"
+};
 
 exports.accCreationScheme = accCreationScheme;
 exports.accLoginScheme = accLoginScheme;
@@ -138,3 +144,4 @@ exports.adminPGrpAssign = adminPGrpAssign;
 exports.adminAchieve = adminAchieve;
 exports.adminAHookTrigger = adminAHookTrigger;
 exports.adminAModEnable = adminAModEnable;
+exports.adminMassMessage = adminMassMessage;

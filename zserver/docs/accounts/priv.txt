@@ -21,6 +21,7 @@ privileges visibilities:
 8  - manage events
 9  - trusted
 .. - reserved
+27 - send email
 -- domain boundary --
 28 - read privilege flags
 29 - apply privilege groups
@@ -58,6 +59,9 @@ see "./events.txt"
 
 trusted (N):
 trusted accounts, used to allow access to beta/restricted features
+
+send email (H):
+allows the account to send emails to all users
 
 manage achievements (N):
 achievement managers, allows for creating and modifying achievements

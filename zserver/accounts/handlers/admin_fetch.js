@@ -4,12 +4,13 @@ const { ASessionManager, extractASessionId, makeASessionCookie } = require("../s
 const { AccountRecord, PrivGroupRecord, SanctionRecord } = require("../types.js");
 const { collection, priv_groups, getEffectivePrivs, getAccountRecord, achi_data, acts_data } = require("../db.js");
 const { check_permission, check_can_moderate, check_sanction_allowed, Permissions, check_raw_permissions } = require("../perms.js");
-const { validateJSONScheme, settings } = require("../../../defs.js");
+const { validateJSONScheme, settings, delay } = require("../../../defs.js");
 const schemes = require("../schemes.js");
 const auth = require("../auth.js");
 const { handlePGroupRequest } = require("../colls/privgroups.js");
 const { triggerManual, getRequiredPermissions, getAchievements, getActions, bulkAchiWrite, executeHook, scanAccounts, enableModule, getModules } = require("../achi/primary.js");
 const { Flags } = require("../common.js");
+const { mailtransport, sendEmail } = require("../mail.js");
 
 /**@typedef {{acc:string,refid:number,cancel?:boolean,value?:number,expires?:number,notes?:string,appeal?:{accept:boolean,notes?:string,value?:number}}} AdminSancManData */
 
@@ -220,6 +221,27 @@ async function processAdminFetch(req, res, url, log) {
         }
         case "POST":{
             switch (stripped) {
+                case "/mass-message": {
+                    if (!check_permission(adminperms, Permissions.SEND_MAIL)) {
+                        res.writeHead(403, {"content-type":"text/plain"}).end("insufficient permissions");
+                        return;
+                    }
+                    const data = JSON.parse(body);
+                    if (!validateJSONScheme(data, schemes.adminMassMessage)) {
+                        res.writeHead(400,{"content-type":"text/plain"}).end("misformed");
+                        return;
+                    }
+                    res.writeHead(200).end();
+                    for await(const account of collection.find({devtst:true}).batchSize(25)) {
+                        const to = delay(20);
+                        sendEmail(account.email, data.subject, data.text.replaceAll("%NAME%", account.name), data.html.replaceAll("%NAME%", account.name));
+                        if (!mailtransport.isIdle()) {
+                            await new Promise(r => {mailtransport.once("idle",r);});
+                        }
+                        await to;
+                    }
+                    return;
+                }
                 case "/achi-mod-enable": {
                     if (!check_permission(adminperms, Permissions.MANAGE_ACHIEVEMENTS)) {
                         res.writeHead(403, {"content-type":"text/plain"}).end("insufficient permissions");
