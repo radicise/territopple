@@ -3,6 +3,7 @@
     <head>
         <script src="/_icons.js"></script>
         <link rel="stylesheet" type="text/css" href="/components/colortheme.css" />
+        <link rel="stylesheet" type="text/css" href="/account/css/achievements.css" />
         <title>Territopple - Achievements</title>
     </head>
     <body>
@@ -36,7 +37,7 @@
                     const list = document.getElementById("achi-list");
                     data.forEach(achi => {
                         list.appendChild(make("div", {classList:["achi-cont"],children:[
-                            make("h5", {textContent:achi.title}),
+                            make("h4", {textContent:achi.title}),
                             make("p", {children:achi.description.split("\n").flatMap(v => [v,document.createElement("br")])})
                         ]}));
                     });

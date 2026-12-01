@@ -1,0 +1,17 @@
+.achi-cont {
+    margin-block: 0.25em;
+    border: var(--bord) solid 1px;
+    background-color: light-dark(#888, var(--bg-dark));
+    color: var(--txt);
+
+    h4 {
+        margin-top: 0px;
+        margin-bottom: 5px;
+    }
+
+    p {
+        margin-top: 0px;
+        margin-bottom: 5px;
+    }
+}
+
